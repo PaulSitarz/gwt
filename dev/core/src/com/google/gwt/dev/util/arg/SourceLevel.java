@@ -24,10 +24,11 @@ import com.google.gwt.util.tools.Utility;
 public enum SourceLevel {
   // Source levels must appear in ascending order for the default setting logic to work.
   JAVA8("1.8", "8"),
-  JAVA9("9", "1.9"),
-  JAVA10("10", "1.10"),
-  JAVA11("11", "1.11"),
-  JAVA17("17", "1.17");
+  JAVA9("9", "9"),
+  JAVA10("10", "10"),
+  JAVA11("11", "11"),
+  JAVA17("17", "17"),
+  JAVA21("21", "21");
 
   /**
    * The default java sourceLevel.
@@ -98,8 +99,8 @@ public enum SourceLevel {
     } catch (IllegalArgumentException e) {
       // If the version can not be parsed fallback to JAVA8.
     }
-    // If everything fails set default to JAVA8.
-    return JAVA8;
+    // If everything fails set default to JAVA21.
+    return JAVA21;
   }
 
   /**

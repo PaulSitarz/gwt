@@ -22,15 +22,21 @@ import com.google.gwt.core.ext.UnableToCompleteException;
 import com.google.gwt.dev.shell.jetty.ClientAuthType;
 import com.google.gwt.dev.shell.jetty.JettyLauncherUtils;
 import com.google.gwt.dev.shell.jetty.JettyTreeLogger;
+import com.google.gwt.dev.shell.jetty.Log;
 import com.google.gwt.dev.shell.jetty.SslConfiguration;
 
-import org.eclipse.jetty.security.ConstraintSecurityHandler;
+
+import org.eclipse.jetty.ee10.servlet.ErrorPageErrorHandler;
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintSecurityHandler;
+import org.eclipse.jetty.ee10.webapp.WebAppContext;
+//import org.eclipse.jetty.security.ConstraintSecurityHandler;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
-import org.eclipse.jetty.servlet.ErrorPageErrorHandler;
+/*import org.eclipse.jetty.servlet.ErrorPageErrorHandler;
 import org.eclipse.jetty.servlet.ServletContextHandler;
 import org.eclipse.jetty.util.log.Log;
-import org.eclipse.jetty.webapp.WebAppContext;
+import org.eclipse.jetty.webapp.WebAppContext;*/
 
 import java.io.File;
 import java.util.Optional;
@@ -40,7 +46,6 @@ import java.util.Optional;
  * for JettyLauncher.
  */
 public class StaticResourceServer extends ServletContainerLauncher {
-
   private String bindAddress = null;
 
   private SslConfiguration sslConfig = new SslConfiguration(ClientAuthType.NONE, null, null, false);
@@ -105,8 +110,12 @@ public class StaticResourceServer extends ServletContainerLauncher {
     JettyLauncherUtils.setupConnector(connector, bindAddress, port);
     server.addConnector(connector);
 
-    WebAppContext webAppContext = new WebAppContext(null, "/", null, null, null,
-            new ErrorPageErrorHandler(), ServletContextHandler.NO_SECURITY);
+    WebAppContext webAppContext = new WebAppContext();
+    webAppContext.setContextPath("/");
+    webAppContext.setWar(appRootDir.getAbsolutePath());
+    webAppContext.setErrorHandler(new ErrorPageErrorHandler());
+    webAppContext.setSecurityHandler(new ConstraintSecurityHandler());
+    
     webAppContext.setWar(appRootDir.getAbsolutePath());
     webAppContext.setSecurityHandler(new ConstraintSecurityHandler());
 

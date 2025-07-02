@@ -4580,7 +4580,7 @@ public class GwtAstBuilder {
       }
     } catch (Throwable e) {
       InternalCompilerException ice = translateException(null, e);
-      StringBuffer sb = new StringBuffer();
+      StringBuilder sb = new StringBuilder();
       x.printHeader(0, sb);
       ice.addNode(x.getClass().getName(), sb.toString(), info);
       throw ice;
@@ -4629,7 +4629,7 @@ public class GwtAstBuilder {
   private InternalCompilerException getInternalCompilerException(TypeDeclaration x, Throwable e) {
     JDeclaredType type = (JDeclaredType) typeMap.get(x.binding);
     InternalCompilerException ice = translateException(null, e);
-    StringBuffer sb = new StringBuffer();
+    StringBuilder sb = new StringBuilder();
     x.printHeader(0, sb);
     ice.addNode(x.getClass().getName(), sb.toString(), type.getSourceInfo());
     return ice;

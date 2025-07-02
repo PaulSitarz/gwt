@@ -15,8 +15,49 @@
  */
 __BEGIN_TRY_BLOCK__
 function __MODULE_FUNC__() {
-  var $wnd = __WINDOW_DEF__;
-  var $doc = __DOCUMENT_DEF__;
+  /**
+   * This block patches the global object if running inside node.js.
+   */
+  var isNodeJs = false;
+  if (typeof module !== 'undefined' && module.exports) {
+    isNodeJs = true;
+    fs=require('fs');
+    vm=require('vm');
+    __require = function(mm) {
+      return require(mm);
+    }
+    global.self = global;
+    global.location = {'hostname':'', href:'__MODULE_NAME__/__MODULE_NAME__.nocache.js', search:''}
+    global.navigator = {'userAgent':'webkit | node '+process.version}
+    importScripts = function(filename) {
+      if (!filename.includes('://'))
+        vm.runInThisContext(fs.readFileSync('./'+filename, 'utf-8'), filename);
+      else {
+        var request = null;
+        if (filename.startsWith('https://'))
+          request = require('https');
+        else
+          request = require('http');
+        request.get(filename).on('response', function (response) {
+          var body = '';
+          response.on('data', function (chunk) {
+            body += chunk;
+          });
+          response.on('end', function () {
+            vm.runInThisContext(body, filename);
+          });
+        });
+      }
+    }
+    global.importScripts=importScripts
+    global.__MODULE_FUNC__ = __MODULE_FUNC__;
+  }
+  
+  /**
+   * Standard launcher.
+   */ 
+  var $wnd = typeof importScripts === 'function'?self:__WINDOW_DEF__;
+  var $doc = typeof importScripts === 'function'?self:__DOCUMENT_DEF__;
 
   sendStats('bootstrap', 'begin');
 
@@ -142,10 +183,14 @@ function __MODULE_FUNC__() {
    ***************************************************************************/
 
   // Must be called before computeScriptBase() and getCompiledFilename()
-  processMetas();
-
+  if (!typeof importScripts === 'function')
+    processMetas();
+  
   // Must be set before getCompiledFilename() is called
-  __MODULE_FUNC__.__moduleBase = computeScriptBase();
+  if (!isNodeJs)
+    __MODULE_FUNC__.__moduleBase = computeScriptBase();
+  else 
+    __MODULE_FUNC__.__moduleBase = "__MODULE_NAME__/";
   activeModules["__MODULE_NAME__"].moduleBase = __MODULE_FUNC__.__moduleBase;
 
   // Must be done right before the "bootstrap" "end" stat is sent
@@ -157,7 +202,14 @@ function __MODULE_FUNC__() {
 
   sendStats('bootstrap', 'end');
 
-  installScript(filename);
+  if (typeof importScripts === 'function') {
+    // Fix com.google.gwt.user.client.DocumentModeAsserter to allow undefined compatMode
+    self.compatMode = "CSS1Compat";
+    self.__MODULE_FUNC__ = __MODULE_FUNC__;
+    __MODULE_FUNC__.onScriptDownloaded=function(a){eval(a.join(''))};
+    self.importScripts(filename);
+  } else
+    installScript(filename);
 
   return true; // success
 }

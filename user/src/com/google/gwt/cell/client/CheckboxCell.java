@@ -119,7 +119,7 @@ public class CheckboxCell extends AbstractEditableCell<Boolean, Boolean> {
        * Save the new value. However, if the cell depends on the selection, then
        * do not save the value because we can get into an inconsistent state.
        */
-      if (value != isChecked && !dependsOnSelection()) {
+      if (!value.equals(isChecked) && !dependsOnSelection()) {
         setViewData(context.getKey(), isChecked);
       } else {
         clearViewData(context.getKey());

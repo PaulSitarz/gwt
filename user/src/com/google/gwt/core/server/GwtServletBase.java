@@ -17,11 +17,11 @@ package com.google.gwt.core.server;
 
 import java.io.IOException;
 
-import javax.servlet.ServletException;
-import javax.servlet.http.Cookie;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Base servlet for GWT server-side code which extracts properties from the
@@ -83,10 +83,10 @@ public class GwtServletBase extends HttpServlet {
         if (localeQueryParam != null) {
           locale = req.getParameter(localeQueryParam);
         }
-      } else if ("useragent".equals(localeMethod)) {
+      /*} else if ("useragent".equals(localeMethod) || "usemeta".equals(localeMethod)) {
         // TODO(jat): implement Accept-Language processing
       } else if ("usemeta".equals(localeMethod)) {
-        // ignored on the server
+        // ignored on the server*/
       } else {
         // TODO(jat): log ignored method?
       }

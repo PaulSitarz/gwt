@@ -124,7 +124,8 @@ class LauncherDir {
     final String template = Resources.toString(url, Charsets.UTF_8);
     return template
         .replace("__MODULE_NAME__", outputModuleName)
-        .replace("__SUPERDEV_PORT__", String.valueOf(options.getPort()));
+        .replace("__SUPERDEV_PORT__", String.valueOf(options.getPort()))
+        .replace("__SUPERDEV_HOST__", String.valueOf(options.getHost()!=null?options.getHost():options.getBindAddress()));
   }
 
   static void writePublicResources(File moduleOutputDir, ModuleDef module,

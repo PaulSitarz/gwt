@@ -15,51 +15,94 @@
  */
 
 /**
+ * This script patches the global object if running inside node.js.
+ */ 
+if (typeof module !== 'undefined' && module.exports) {
+  fs=require('fs');
+  vm=require('vm');
+  __require = function(mm) {
+    return require(mm);
+  }
+  global.self = global;
+  global.self.location = {'hostname':'__SUPERDEV_HOST__', href:'http://__SUPERDEV_HOST__:__SUPERDEV_PORT__/__MODULE_NAME__/__MODULE_NAME__.nocache.js', search:''}
+  global.self.navigator = {'userAgent':'webkit | node '+process.version}
+  importScripts = function(filename) {
+    if (!filename.includes('://'))
+      vm.runInThisContext(fs.readFileSync('./'+filename, 'utf-8'), filename);
+    else {
+      let request = null;
+      if (filename.startsWith('https://'))
+        request = require('https');
+      else
+        request = require('http');
+      request.get(filename).on('response', function (response) {
+        var body = '';
+        response.on('data', function (chunk) {
+          body += chunk;
+        });
+        response.on('end', function () {
+          vm.runInThisContext(body, filename);
+        });
+      });
+    }
+  }
+  global.importScripts=importScripts
+}
+
+/**
  * This startup script is used when we run superdevmode from an app server.
  */
 (function($wnd, $doc){
   // Compute some codeserver urls so as the user does not need bookmarklets
-  var hostName = $wnd.location.hostname;
-  var serverUrl = 'http://' + hostName + ':__SUPERDEV_PORT__';
+  var hostName = '__SUPERDEV_HOST__';//$wnd.location.hostname;
+  var serverUrl = '//' + hostName + ':__SUPERDEV_PORT__';
   var module = '__MODULE_NAME__';
   var nocacheUrl = serverUrl + '/recompile-requester/' + module;
 
-  // Insert the superdevmode nocache script in the first position of the head
-  var devModeScript = $doc.createElement('script');
-  devModeScript.src = nocacheUrl;
-
-  // Everybody except IE8 does fire an error event
-  // This means that we do not detect a non running SDM with IE8.
-  if (devModeScript.addEventListener) {
-    var callback = function() {
-      // Don't show the confirmation dialogue twice (multimodule)
-      if (!$wnd.__gwt__sdm__confirmed &&
-           (!$wnd.__gwt_sdm__recompiler || !$wnd.__gwt_sdm__recompiler.loaded)) {
-        $wnd.__gwt__sdm__confirmed = true;
-        if ($wnd.confirm(
-            "Couldn't load " +  module + " from Super Dev Mode\n" +
-            "server at " + serverUrl + ".\n" +
-            "Please make sure this server is ready.\n" +
-            "Do you want to try again?")) {
-          $wnd.location.reload();
-        }
-      }
-    };
-    devModeScript.addEventListener("error", callback, true);
-  }
-
-  var injectScriptTag = function(){
-    $doc.head.insertBefore(devModeScript, $doc.head.firstElementChild || $doc.head.children[0]);
-  };
-
-  if (/loaded|complete/.test($doc.readyState)) {
-    injectScriptTag();
+  if (typeof importScripts === 'function') {
+    self.__serverUrl__ = serverUrl;
+    self.importScripts(nocacheUrl);
   } else {
-    //defer app script insertion until the body is ready
-    if($wnd.addEventListener){
-      $wnd.addEventListener('load', injectScriptTag, false);
-    } else{
-      $wnd.attachEvent('onload', injectScriptTag);
+    // document.head does not exist in IE8
+    var $head = $doc.head || $doc.getElementsByTagName('head')[0];
+
+    // Insert the superdevmode nocache script in the first position of the head
+    var devModeScript = $doc.createElement('script');
+    devModeScript.src = nocacheUrl;
+
+    // Everybody except IE8 does fire an error event
+    // This means that we do not detect a non running SDM with IE8.
+    if (devModeScript.addEventListener) {
+      var callback = function() {
+        // Don't show the confirmation dialogue twice (multimodule)
+        if (!$wnd.__gwt__sdm__confirmed &&
+           (!$wnd.__gwt_sdm__recompiler || !$wnd.__gwt_sdm__recompiler.loaded)) {
+          $wnd.__gwt__sdm__confirmed = true;
+          if ($wnd.confirm(
+              "Couldn't load " +  module + " from Super Dev Mode\n" +
+              "server at " + serverUrl + ".\n" +
+              "Please make sure this server is ready.\n" +
+              "Do you want to try again?")) {
+            $wnd.location.reload();
+          }
+        }
+      };
+      devModeScript.addEventListener("error", callback, true);
+    }
+
+    var injectScriptTag = function(){
+      $head.insertBefore(devModeScript, $head.firstElementChild || $head.children[0]);
+    };
+
+    if (/loaded|complete/.test($doc.readyState)) {
+      injectScriptTag();
+    } else {
+      //defer app script insertion until the body is ready
+      if($wnd.addEventListener){
+        $wnd.addEventListener('load', injectScriptTag, false);
+      } else{
+        $wnd.attachEvent('onload', injectScriptTag);
+      }
     }
   }
-})(window, document);
+})(typeof importScripts === 'function'?self:window, typeof importScripts === 'function'?self:document);

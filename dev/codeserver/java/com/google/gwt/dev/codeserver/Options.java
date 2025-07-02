@@ -24,6 +24,7 @@ import com.google.gwt.dev.util.arg.ArgHandlerBindAddress;
 import com.google.gwt.dev.util.arg.ArgHandlerClosureFormattedOutput;
 import com.google.gwt.dev.util.arg.ArgHandlerFilterJsInteropExports;
 import com.google.gwt.dev.util.arg.ArgHandlerGenerateJsInteropExports;
+import com.google.gwt.dev.util.arg.ArgHandlerHost;
 import com.google.gwt.dev.util.arg.ArgHandlerIncrementalCompile;
 import com.google.gwt.dev.util.arg.ArgHandlerLogLevel;
 import com.google.gwt.dev.util.arg.ArgHandlerMethodNameDisplayMode;
@@ -33,6 +34,7 @@ import com.google.gwt.dev.util.arg.ArgHandlerSourceLevel;
 import com.google.gwt.dev.util.arg.OptionBindAddress;
 import com.google.gwt.dev.util.arg.OptionClosureFormattedOutput;
 import com.google.gwt.dev.util.arg.OptionGenerateJsInteropExports;
+import com.google.gwt.dev.util.arg.OptionHost;
 import com.google.gwt.dev.util.arg.OptionIncrementalCompile;
 import com.google.gwt.dev.util.arg.OptionLogLevel;
 import com.google.gwt.dev.util.arg.OptionMethodNameDisplayMode;
@@ -77,6 +79,7 @@ public class Options {
   private final List<File> sourcePath = new ArrayList<File>();
   private String bindAddress = ArgHandlerBindAddress.DEFAULT_BIND_ADDRESS;
   private String preferredHost = ArgHandlerBindAddress.DEFAULT_BIND_ADDRESS;
+  private String host = ArgHandlerHost.DEFAULT_HOST_ADDRESS;
   private int port = 9876;
 
   private RecompileListener recompileListener = RecompileListener.NONE;
@@ -273,6 +276,13 @@ public class Options {
   String getBindAddress() {
     return bindAddress;
   }
+  
+  /**
+   * The host name where the code server is accessible.
+   */
+  public String getHost() {
+	return host;
+  }
 
   int getCompileTestRecompiles() {
     return compileTestRecompiles;
@@ -361,6 +371,17 @@ public class Options {
           Options.this.preferredHost = connectAddress;
         }
       }));
+      registerHandler(new ArgHandlerHost(new OptionHost() {
+          @Override
+          public String getHost() {
+            return Options.this.host;
+          }
+
+          @Override
+          public void setHost(String host) {
+            Options.this.host = host;
+          }
+        }));
       registerHandler(new ArgHandlerScriptStyle(new OptionScriptStyle() {
         @Override
         public JsOutputOption getOutput() {

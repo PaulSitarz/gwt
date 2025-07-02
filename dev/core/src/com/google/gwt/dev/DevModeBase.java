@@ -36,8 +36,10 @@ import com.google.gwt.dev.util.BrowserInfo;
 import com.google.gwt.dev.util.arg.ArgHandlerBindAddress;
 import com.google.gwt.dev.util.arg.ArgHandlerEnableGeneratorResultCaching;
 import com.google.gwt.dev.util.arg.ArgHandlerGenDir;
+import com.google.gwt.dev.util.arg.ArgHandlerHost;
 import com.google.gwt.dev.util.arg.ArgHandlerLogLevel;
 import com.google.gwt.dev.util.arg.OptionBindAddress;
+import com.google.gwt.dev.util.arg.OptionHost;
 import com.google.gwt.dev.util.log.speedtracer.DevModeEventType;
 import com.google.gwt.dev.util.log.speedtracer.SpeedTracerLogger;
 import com.google.gwt.dev.util.log.speedtracer.SpeedTracerLogger.Event;
@@ -341,7 +343,7 @@ public abstract class DevModeBase implements DoneCallback {
    */
   protected interface HostedModeBaseOptions extends PrecompileTaskOptions, OptionLogDir,
       OptionNoServer, OptionPort, OptionCodeServerPort, OptionStartupURLs, OptionRemoteUI,
-      OptionBindAddress {
+      OptionBindAddress, OptionHost {
   }
 
   /**
@@ -352,6 +354,7 @@ public abstract class DevModeBase implements DoneCallback {
       HostedModeBaseOptions {
 
     private String bindAddress;
+    private String host;
     private int codeServerPort;
     private String connectAddress;
     private boolean isNoServer;
@@ -391,6 +394,11 @@ public abstract class DevModeBase implements DoneCallback {
     public String getConnectAddress() {
       return connectAddress;
     }
+    
+	@Override
+	public String getHost() {
+      return host;
+	}
 
     @Override
     public File getLogDir() {
@@ -450,7 +458,12 @@ public abstract class DevModeBase implements DoneCallback {
       this.connectAddress = connectAddress;
     }
 
-    @Override
+	@Override
+	public void setHost(String host) {
+	  this.host = host;
+	}
+
+	@Override
     public void setLogFile(String filename) {
       logDir = new File(filename);
     }
@@ -568,6 +581,7 @@ public abstract class DevModeBase implements DoneCallback {
       registerHandler(new ArgHandlerBindAddress(options));
       registerHandler(new ArgHandlerCodeServerPort(options));
       registerHandler(new ArgHandlerRemoteUI(options));
+      registerHandler(new ArgHandlerHost(options));
     }
   }
 

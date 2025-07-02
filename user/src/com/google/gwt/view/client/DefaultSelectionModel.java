@@ -142,7 +142,7 @@ public abstract class DefaultSelectionModel<T> extends AbstractSelectionModel<T>
         }
       } else {
         // Add as an exception if not already there
-        if (previousException != Boolean.valueOf(selected)) {
+        if (!previousException.equals(Boolean.valueOf(selected))) {
           exceptions.put(key, selected);
           changed = true;
         }

@@ -15,9 +15,10 @@
  */
 package com.google.gwt.dev.shell.jetty;
 
-import com.google.gwt.core.ext.TreeLogger;
+import org.slf4j.Logger;
+import org.slf4j.Marker;
 
-import org.eclipse.jetty.util.log.Logger;
+import com.google.gwt.core.ext.TreeLogger;
 
 /**
  * An adapter for the Jetty logging system to GWT's TreeLogger. This implementation class is only
@@ -131,5 +132,270 @@ public class JettyTreeLogger implements Logger {
     }
     builder.append(msg.substring(start));
     return builder.toString();
+  }
+
+  @Override
+  public void debug(String msg) {
+    logger.log(TreeLogger.DEBUG, msg);
+  }
+
+  @Override
+  public void debug(String msg, Object arg) {
+    logger.log(TreeLogger.DEBUG, format(msg, arg));
+  }
+
+  @Override
+  public void debug(Marker marker, String msg) {
+    logger.log(TreeLogger.DEBUG, msg);
+  }
+
+  @Override
+  public void debug(String msg, Object arg1, Object arg2) {
+    logger.log(TreeLogger.DEBUG, format(msg, arg1, arg2));
+  }
+
+  @Override
+  public void debug(Marker marker, String msg, Object arg) {
+    logger.log(TreeLogger.DEBUG, format(msg, arg));
+  }
+
+  @Override
+  public void debug(Marker marker, String msg, Object... args) {
+    logger.log(TreeLogger.DEBUG, format(msg, args));
+  }
+
+  @Override
+  public void debug(Marker marker, String msg, Throwable th) {
+    logger.log(TreeLogger.DEBUG, msg, th);
+  }
+
+  @Override
+  public void debug(Marker marker, String msg, Object arg1, Object arg2) {
+    logger.log(TreeLogger.DEBUG, format(msg, arg1, arg2));
+  }
+
+  @Override
+  public void error(String msg) {
+    logger.log(TreeLogger.ERROR, msg);
+  }
+
+  @Override
+  public void error(String msg, Object arg) {
+    logger.log(TreeLogger.ERROR, format(msg, arg));
+  }
+
+  @Override
+  public void error(String msg, Object... args) {
+    logger.log(TreeLogger.ERROR, format(msg, args));
+  }
+
+  @Override
+  public void error(String msg, Throwable th) {
+    logger.log(TreeLogger.ERROR, msg, th);
+  }
+
+  @Override
+  public void error(Marker marker, String msg) {
+    logger.log(TreeLogger.ERROR, msg);
+  }
+
+  @Override
+  public void error(String msg, Object arg1, Object arg2) {
+    logger.log(TreeLogger.ERROR, format(msg, arg1, arg2));
+  }
+
+  @Override
+  public void error(Marker marker, String msg, Object arg) {
+    logger.log(TreeLogger.ERROR, format(msg, arg));
+  }
+
+  @Override
+  public void error(Marker marker, String msg, Object... args) {
+    logger.log(TreeLogger.ERROR, format(msg, args));
+  }
+
+  @Override
+  public void error(Marker marker, String msg, Throwable th) {
+    logger.log(TreeLogger.ERROR, msg, th);
+  }
+
+  @Override
+  public void error(Marker marker, String msg, Object arg1, Object arg2) {
+    logger.log(TreeLogger.ERROR, format(msg, arg1, arg2));
+  }
+
+  @Override
+  public void info(String msg) {
+    logger.log(TreeLogger.INFO, msg);
+  }
+
+  @Override
+  public void info(String msg, Object arg) {
+    logger.log(TreeLogger.INFO, format(msg, arg));
+  }
+
+  @Override
+  public void info(Marker marker, String msg) {
+    logger.log(TreeLogger.INFO, msg);
+  }
+
+  @Override
+  public void info(String msg, Object arg1, Object arg2) {
+    logger.log(TreeLogger.INFO, format(msg, arg1, arg2));
+  }
+
+  @Override
+  public void info(Marker marker, String msg, Object arg) {
+    logger.log(TreeLogger.INFO, format(msg, arg));
+  }
+
+  @Override
+  public void info(Marker marker, String msg, Object... args) {
+    logger.log(TreeLogger.INFO, format(msg, args));
+  }
+
+  @Override
+  public void info(Marker marker, String msg, Throwable th) {
+    logger.log(TreeLogger.INFO, msg, th);
+  }
+
+  @Override
+  public void info(Marker marker, String msg, Object arg1, Object arg2) {
+    logger.log(TreeLogger.INFO, format(msg, arg1, arg2));
+  }
+
+  @Override
+  public boolean isDebugEnabled(Marker marker) {
+    return true;
+  }
+
+  @Override
+  public boolean isErrorEnabled() {
+    return true;
+  }
+
+  @Override
+  public boolean isErrorEnabled(Marker marker) {
+    return true;
+  }
+
+  @Override
+  public boolean isInfoEnabled() {
+    return true;
+  }
+
+  @Override
+  public boolean isInfoEnabled(Marker marker) {
+    return true;
+  }
+
+  @Override
+  public boolean isTraceEnabled() {
+    return true;
+  }
+
+  @Override
+  public boolean isTraceEnabled(Marker marker) {
+    return true;
+  }
+
+  @Override
+  public boolean isWarnEnabled() {
+    return true;
+  }
+
+  @Override
+  public boolean isWarnEnabled(Marker marker) {
+    return true;
+  }
+
+  @Override
+  public void trace(String msg) {
+    logger.log(TreeLogger.TRACE, msg);
+  }
+
+  @Override
+  public void trace(String msg, Object arg) {
+    logger.log(TreeLogger.TRACE, format(msg, arg));
+  }
+
+  @Override
+  public void trace(String msg, Object... args) {
+    logger.log(TreeLogger.TRACE, format(msg, args));
+  }
+
+  @Override
+  public void trace(String msg, Throwable th) {
+    logger.log(TreeLogger.TRACE, msg, th);
+  }
+
+  @Override
+  public void trace(Marker marker, String msg) {
+    logger.log(TreeLogger.TRACE, msg);
+  }
+
+  @Override
+  public void trace(String msg, Object arg1, Object arg2) {
+    logger.log(TreeLogger.TRACE, format(msg, arg1, arg2));
+  }
+
+  @Override
+  public void trace(Marker marker, String msg, Object arg) {
+    logger.log(TreeLogger.TRACE, format(msg, arg));
+  }
+
+  @Override
+  public void trace(Marker marker, String msg, Object... args) {
+    logger.log(TreeLogger.TRACE, format(msg, args));
+  }
+
+  @Override
+  public void trace(Marker marker, String msg, Throwable th) {
+    logger.log(TreeLogger.TRACE, msg, th);
+  }
+
+  @Override
+  public void trace(Marker marker, String msg, Object arg1, Object arg2) {
+    logger.log(TreeLogger.TRACE, format(msg, arg1, arg2));
+  }
+
+  @Override
+  public void warn(String msg) {
+    logger.log(TreeLogger.WARN, msg);
+  }
+
+  @Override
+  public void warn(String msg, Object arg) {
+    logger.log(TreeLogger.WARN, format(msg, arg));
+  }
+
+  @Override
+  public void warn(Marker marker, String msg) {
+    logger.log(TreeLogger.WARN, msg);
+  }
+
+  @Override
+  public void warn(String msg, Object arg1, Object arg2) {
+    logger.log(TreeLogger.WARN, format(msg, arg1, arg2));
+  }
+
+  @Override
+  public void warn(Marker marker, String msg, Object arg) {
+    logger.log(TreeLogger.WARN, format(msg, arg));
+  }
+
+  @Override
+  public void warn(Marker marker, String msg, Object... args) {
+    logger.log(TreeLogger.WARN, format(msg, args));
+  }
+
+  @Override
+  public void warn(Marker marker, String msg, Throwable th) {
+    logger.log(TreeLogger.WARN, msg, th);
+  }
+
+  @Override
+  public void warn(Marker marker, String msg, Object arg1, Object arg2) {
+    logger.log(TreeLogger.WARN, format(msg, arg1, arg2));
   }
 }

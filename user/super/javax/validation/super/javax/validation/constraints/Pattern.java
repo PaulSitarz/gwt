@@ -14,7 +14,7 @@
  * language governing permissions and limitations under the License.
  */
 // Modified by Google.
-package javax.validation.constraints;
+package jakarta.validation.constraints;
 
 import static java.lang.annotation.ElementType.ANNOTATION_TYPE;
 import static java.lang.annotation.ElementType.CONSTRUCTOR;

@@ -29,9 +29,11 @@
  * As a side effect, sets superdevmode on in the __gwt_activeModules registry.
  */
 function computeScriptBase() {
-  // TODO(skybrian) This approach won't work for workers.
-
   $wnd.__gwt_activeModules['__MODULE_NAME__'].superdevmode = true;
+
+  // Web workers:
+  if (typeof importScripts === 'function')
+    return self.__serverUrl__+"/__MODULE_NAME__/";
 
   var expectedSuffix = '/__MODULE_NAME__.nocache.js';
 
@@ -49,7 +51,6 @@ function computeScriptBase() {
       return candidate.substring(0, lastMatch + 1);
     }
   }
-
   $wnd.alert('Unable to load Super Dev Mode version of __MODULE_NAME__.');
   return null;
 }

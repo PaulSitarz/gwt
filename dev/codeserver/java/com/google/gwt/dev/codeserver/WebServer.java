@@ -23,13 +23,12 @@ import com.google.gwt.dev.codeserver.CompileDir.PolicyFile;
 import com.google.gwt.dev.codeserver.Pages.ErrorPage;
 import com.google.gwt.dev.json.JsonObject;
 
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee10.servlet.ServletHolder;
 import org.eclipse.jetty.http.MimeTypes;
-import org.eclipse.jetty.server.HttpConnection;
-import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
-import org.eclipse.jetty.servlet.ServletContextHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
+import org.eclipse.jetty.server.handler.gzip.GzipHandler;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -37,7 +36,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Date;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,11 +43,10 @@ import java.util.concurrent.ExecutionException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import javax.servlet.DispatcherType;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * The web server for Super Dev Mode, also known as the code server. The URLs handled include:
@@ -124,23 +121,26 @@ public class WebServer {
     connector.setReuseAddress(true);
     newServer.addConnector(connector);
 
-    ServletContextHandler newHandler = new ServletContextHandler(ServletContextHandler.GZIP);
-    newHandler.setContextPath("/");
-    newHandler.addServlet(new ServletHolder(new HttpServlet() {
-      @Override
-      protected void doGet(HttpServletRequest request, HttpServletResponse response)
-          throws ServletException, IOException {
-        handleRequest(request.getPathInfo(), request, response, logger);
-      }
-    }), "/*");
-    newServer.setHandler(newHandler);
-    try {
-      newServer.start();
-    } catch (Exception e) {
-      logger.log(TreeLogger.ERROR, "cannot start web server", e);
-      throw new UnableToCompleteException();
-    }
-    this.server = newServer;
+	    ServletContextHandler newHandler = new ServletContextHandler();
+	    newHandler.setContextPath("/");
+	    newHandler.addServlet(new ServletHolder(new HttpServlet() {
+	      @Override
+	      protected void doGet(HttpServletRequest request, HttpServletResponse response)
+	          throws ServletException, IOException {
+	        handleRequest(request.getPathInfo(), request, response, logger);
+	      }
+	    }), "/*");
+	    GzipHandler gzipHandler = new GzipHandler();
+	    gzipHandler.setHandler(newHandler);
+
+	    newServer.setHandler(gzipHandler);
+	    try {
+	      newServer.start();
+	    } catch (Exception e) {
+	      logger.log(TreeLogger.ERROR, "cannot start web server", e);
+	      throw new UnableToCompleteException();
+	    }
+	    this.server = newServer;
   }
 
   public int getPort() {
@@ -174,7 +174,7 @@ public class WebServer {
         return;
       }
 
-      setHandled(request);
+      //setHandled(request);
       if (!target.endsWith(".cache.js")) {
         // Make sure IE9 doesn't cache any pages.
         // (Nearly all pages may change on server restart.)
@@ -560,9 +560,9 @@ public class WebServer {
     return result;
   }
 
-  private static void setHandled(HttpServletRequest request) {
+  /*private static void setHandled(HttpServletRequest request) {
     Request baseRequest = (request instanceof Request) ? (Request) request :
         HttpConnection.getCurrentConnection().getHttpChannel().getRequest();
     baseRequest.setHandled(true);
-  }
+  }*/
 }

@@ -16,7 +16,7 @@
 * limitations under the License.
 */
 // Changed by Google
-package javax.validation;
+package jakarta.validation;
 
 
 /**

@@ -149,6 +149,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.Adler32;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+
 /**
  * This generator parses and compiles a GSS file to a css string and generates the implementation
  * of the corresponding CssResource interface.
@@ -791,6 +794,8 @@ public class GssResourceGenerator extends AbstractCssResourceGenerator implement
     }
   }
 
+
+
   @Override
   protected String getCssExpression(TreeLogger logger, ResourceContext context,
       JMethod method) throws UnableToCompleteException {
@@ -1215,11 +1220,44 @@ public class GssResourceGenerator extends AbstractCssResourceGenerator implement
     return css;
   }
 
+
+  /**
+   * Splits a large string into chunks of the specified maximum size.
+   *
+   * @param input The input string to split.
+   * @param maxSize The maximum size of each chunk in bytes.
+   * @return A list of string chunks.
+   */
+  private List<String> splitIntoChunks(String input, int maxSize) {
+    List<String> chunks = new ArrayList<>();
+    int currentIndex = 0;
+    while (currentIndex < input.length()) {
+      int endIndex = currentIndex + maxSize;
+      if (endIndex > input.length()) {
+        endIndex = input.length();
+      }
+      chunks.add(input.substring(currentIndex, endIndex));
+      currentIndex = endIndex;
+    }
+    return chunks;
+  }
+
+  /**
+   * Escapes a string for inclusion in a Java source file.
+   *
+   * @param input The string to escape.
+   * @return The escaped string.
+   */
+  private String escapeString(String input) {
+    return "\"" + input.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+  }
+
   private String printCssTree(CssTree tree) {
     CssPrinter cssPrinterPass = new CssPrinter(tree);
     cssPrinterPass.runPass();
 
-    return cssPrinterPass.getCompactPrintedString();
+    String cssExpression = cssPrinterPass.getCompactPrintedString();
+    return cssExpression;
   }
 
   private boolean writeClassMethod(TreeLogger logger, JMethod userMethod,

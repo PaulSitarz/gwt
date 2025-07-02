@@ -73,6 +73,7 @@ import org.eclipse.jdt.internal.compiler.parser.Parser;
 import org.eclipse.jdt.internal.compiler.problem.AbortCompilation;
 import org.eclipse.jdt.internal.compiler.problem.DefaultProblemFactory;
 import org.eclipse.jdt.internal.compiler.problem.ProblemReporter;
+import org.eclipse.jdt.internal.compiler.util.Util;
 
 import java.io.File;
 import java.io.IOException;
@@ -788,7 +789,8 @@ public class JdtCompiler {
           SourceLevel.JAVA9, ClassFileConstants.JDK9,
           SourceLevel.JAVA10, ClassFileConstants.JDK10,
           SourceLevel.JAVA11, ClassFileConstants.JDK11,
-          SourceLevel.JAVA17, ClassFileConstants.JDK17);
+          SourceLevel.JAVA17, ClassFileConstants.JDK17,
+          SourceLevel.JAVA21, ClassFileConstants.JDK21);
 
   public JdtCompiler(CompilerContext compilerContext, UnitProcessor processor) {
     this.compilerContext = compilerContext;

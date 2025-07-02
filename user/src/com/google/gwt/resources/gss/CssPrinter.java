@@ -28,6 +28,8 @@ import com.google.gwt.thirdparty.common.css.compiler.ast.CssTree;
 import com.google.gwt.thirdparty.common.css.compiler.ast.CssValueNode;
 import com.google.gwt.thirdparty.common.css.compiler.passes.CompactPrinter;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Stack;
 
 /**
@@ -196,6 +198,27 @@ public class CssPrinter extends CompactPrinter {
   }
 
   /**
+   * Splits a large string into chunks of the specified maximum size.
+   *
+   * @param input The input string to split.
+   * @param maxSize The maximum size of each chunk in bytes.
+   * @return A list of string chunks.
+   */
+  private List<String> splitIntoChunks(String input, int maxSize) {
+    List<String> chunks = new ArrayList<>();
+    int currentIndex = 0;
+    while (currentIndex < input.length()) {
+      int endIndex = currentIndex + maxSize;
+      if (endIndex > input.length()) {
+        endIndex = input.length();
+      }
+      chunks.add(input.substring(currentIndex, endIndex));
+      currentIndex = endIndex;
+    }
+    return chunks;
+  }
+
+  /**
    * Read what the internal StringBuilder used by the CompactPrinter has already built. Escape it.
    * and reset the internal StringBuilder
    *
@@ -207,7 +230,23 @@ public class CssPrinter extends CompactPrinter {
     // space. I believe that you'll be safe because, if there's nothing in the buffer, there is
     // nothing to delete, but you may have some unnecessary characters in the output. you may
     // want to call that out explicitly in the code.
-    String content = DOUBLE_QUOTE + Generator.escape(getOutputBuffer()) + DOUBLE_QUOTE;
+    String outputBuffer = getOutputBuffer();
+    String content = "";
+    if (outputBuffer.length() <= 65535) {
+      content = DOUBLE_QUOTE + Generator.escape(outputBuffer) + DOUBLE_QUOTE;
+    } else {
+      List<String> chunks = splitIntoChunks(outputBuffer, 65535 - 100);
+
+      // Build the StringBuilder expression
+      StringBuilder sbExpression = new StringBuilder("(new StringBuilder()");
+      for (String chunk : chunks) {
+        sbExpression.append(".append("+DOUBLE_QUOTE)
+                .append(Generator.escape(chunk))
+                .append(DOUBLE_QUOTE+")");
+      }
+      sbExpression.append(".toString())");
+      content = sbExpression.toString();
+    }
     resetBuffer();
 
     return content;

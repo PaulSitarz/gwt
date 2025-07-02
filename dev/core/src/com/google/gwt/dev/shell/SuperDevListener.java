@@ -161,6 +161,10 @@ public class SuperDevListener implements CodeServerListener {
       args.add("-bindAddress");
       args.add(options.getBindAddress());
     }
+    if (options.getHost() != null) {
+        args.add("-host");
+        args.add(options.getHost());
+      }
     if (options.getWorkDir() != null) {
       args.add("-workDir");
       args.add(String.valueOf(options.getWorkDir()));

@@ -15,37 +15,6 @@
  */
 package com.google.gwt.dev.shell.jetty;
 
-import com.google.gwt.core.ext.ServletContainer;
-import com.google.gwt.core.ext.ServletContainerLauncher;
-import com.google.gwt.core.ext.TreeLogger;
-import com.google.gwt.core.ext.UnableToCompleteException;
-import com.google.gwt.dev.util.InstalledHelpInfo;
-import com.google.gwt.dev.util.Util;
-import com.google.gwt.thirdparty.guava.common.collect.Iterators;
-import com.google.gwt.thirdparty.guava.common.collect.Lists;
-
-import org.eclipse.jetty.http.HttpField;
-import org.eclipse.jetty.http.HttpFields;
-import org.eclipse.jetty.security.ConstraintSecurityHandler;
-import org.eclipse.jetty.server.Request;
-import org.eclipse.jetty.server.RequestLog;
-import org.eclipse.jetty.server.Response;
-import org.eclipse.jetty.server.Server;
-import org.eclipse.jetty.server.ServerConnector;
-import org.eclipse.jetty.server.handler.RequestLogHandler;
-import org.eclipse.jetty.servlet.ErrorPageErrorHandler;
-import org.eclipse.jetty.servlet.ServletContextHandler;
-import org.eclipse.jetty.util.component.AbstractLifeCycle;
-import org.eclipse.jetty.util.log.Log;
-import org.eclipse.jetty.util.preventers.AppContextLeakPreventer;
-import org.eclipse.jetty.util.preventers.DOMLeakPreventer;
-import org.eclipse.jetty.util.preventers.GCThreadLeakPreventer;
-import org.eclipse.jetty.util.preventers.SecurityProviderLeakPreventer;
-import org.eclipse.jetty.webapp.ClasspathPattern;
-import org.eclipse.jetty.webapp.Configuration;
-import org.eclipse.jetty.webapp.WebAppClassLoader;
-import org.eclipse.jetty.webapp.WebAppContext;
-
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
@@ -61,48 +30,79 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
+import org.eclipse.jetty.ee10.annotations.AnnotationConfiguration;
+import org.eclipse.jetty.ee10.servlet.ErrorPageErrorHandler;
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintSecurityHandler;
+import org.eclipse.jetty.ee10.webapp.WebAppClassLoader;
+import org.eclipse.jetty.ee10.webapp.WebAppContext;
+import org.eclipse.jetty.ee10.websocket.jakarta.server.config.JakartaWebSocketServletContainerInitializer;
+import org.eclipse.jetty.http.HttpField;
+import org.eclipse.jetty.http.HttpFields;
+import org.eclipse.jetty.http.HttpURI;
+import org.eclipse.jetty.server.Deployable;
+import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.server.RequestLog;
+import org.eclipse.jetty.server.Response;
+import org.eclipse.jetty.server.Server;
+import org.eclipse.jetty.server.ServerConnector;
+import org.eclipse.jetty.util.ClassMatcher;
+import org.eclipse.jetty.util.component.AbstractLifeCycle;
+import org.eclipse.jetty.util.preventers.AppContextLeakPreventer;
+
+import com.google.gwt.core.ext.ServletContainer;
+import com.google.gwt.core.ext.ServletContainerLauncher;
+import com.google.gwt.core.ext.TreeLogger;
+import com.google.gwt.core.ext.UnableToCompleteException;
+import com.google.gwt.dev.util.InstalledHelpInfo;
+import com.google.gwt.dev.util.Util;
+import com.google.gwt.thirdparty.guava.common.collect.Iterators;
+import com.google.gwt.thirdparty.guava.common.collect.Lists;
+
 /**
  * A {@link ServletContainerLauncher} for an embedded Jetty server.
- * <p></p>
- * @deprecated please migrate to {@link com.google.gwt.dev.shell.StaticResourceServer},
- * or provide your own implementation.
+ * <p>
+ * </p>
+ * 
+ * please migrate to
+ *             {@link com.google.gwt.dev.shell.StaticResourceServer}, or provide
+ *             your own implementation.
  */
-@Deprecated
 public class JettyLauncher extends ServletContainerLauncher {
+  
   private static final AtomicBoolean hasLoggedDeprecationWarning = new AtomicBoolean(false);
 
   /**
-   * Disable warning about JettyLauncher being deprecated when running tests, as this only is
-   * intended to apply to DevMode - The test runner can be updated at the same time as any other
-   * changes are made to JettyLauncher.
+   * Disable warning about JettyLauncher being deprecated when running tests, as
+   * this only is intended to apply to DevMode - The test runner can be updated at
+   * the same time as any other changes are made to JettyLauncher.
    */
   public static void suppressDeprecationWarningForTests() {
     hasLoggedDeprecationWarning.set(true);
   }
 
   /**
-   * Warns, only once, that JettyLauncher is deprecated for removal. Call when it is clear that
-   * the developer is actively deploying code to, or loading resources from, the embedded Jetty
-   * instance.
+   * Warns, only once, that JettyLauncher is deprecated for removal. Call when it
+   * is clear that the developer is actively deploying code to, or loading
+   * resources from, the embedded Jetty instance.
    *
    * @param log existing TreeLogger to append warning to
    */
   private static void maybeLogDeprecationWarning(TreeLogger log) {
     if (hasLoggedDeprecationWarning.compareAndSet(false, true)) {
-      log.log(TreeLogger.Type.WARN, "DevMode will default to -noserver in a future release, and " +
-              "JettyLauncher may be removed or changed. Please consider running your own " +
-              "application server and either passing -noserver to DevMode or migrating to " +
-              "CodeServer. Alternatively, consider implementing your own " +
-              "ServletContainerLauncher to continue running your application server from " +
-              "DevMode.");
+      /*log.log(TreeLogger.Type.WARN,
+          "DevMode will default to -noserver in a future release, and "
+              + "JettyLauncher may be removed or changed. Please consider running your own "
+              + "application server and either passing -noserver to DevMode or migrating to "
+              + "CodeServer. Alternatively, consider implementing your own "
+              + "ServletContainerLauncher to continue running your application server from " + "DevMode.");*/
     }
   }
 
   /**
    * Log jetty requests/responses to TreeLogger.
    */
-  public static class JettyRequestLogger extends AbstractLifeCycle implements
-      RequestLog {
+  public static class JettyRequestLogger extends AbstractLifeCycle implements RequestLog {
 
     private final TreeLogger logger;
     private final TreeLogger.Type normalLogLevel;
@@ -123,19 +123,25 @@ public class JettyLauncher extends ServletContainerLauncher {
         status = 404;
       }
       if (status != 404) {
-        // Ignore 404 errors, log the first other call to the server if we haven't logged yet
+        // Ignore 404 errors, log the first other call to the server if we haven't
+        // logged yet
         maybeLogDeprecationWarning(logger);
       }
+      
+      HttpURI httpURI = request.getHttpURI();
+      String requestURI = httpURI.getPath();
+      String query = httpURI.getQuery();
+      String remoteAddr = Request.getRemoteAddr(request);
+      
       TreeLogger.Type logStatus, logHeaders;
       if (status >= 500) {
         logStatus = TreeLogger.ERROR;
         logHeaders = TreeLogger.INFO;
       } else if (status == 404) {
-        if ("/favicon.ico".equals(request.getRequestURI())
-            && request.getQueryString() == null) {
+        if ("/favicon.ico".equals(requestURI) && query == null) {
           /*
-           * We do not want to call the developer's attention to a 404 when
-           * requesting favicon.ico. This is a very common 404.
+           * We do not want to call the developer's attention to a 404 when requesting
+           * favicon.ico. This is a very common 404.
            */
           logStatus = TreeLogger.TRACE;
           logHeaders = TreeLogger.DEBUG;
@@ -151,25 +157,23 @@ public class JettyLauncher extends ServletContainerLauncher {
         logHeaders = TreeLogger.DEBUG;
       }
 
-      String userString = request.getRemoteUser();
+      String userString = "";//request.getRemoteUser();
       if (userString == null) {
         userString = "";
       } else {
         userString += "@";
       }
       String bytesString = "";
-      if (response.getContentCount() > 0) {
-        bytesString = " " + response.getContentCount() + " bytes";
+      long contentCount = Response.getContentBytesWritten(response);
+      if (contentCount > 0l) {
+        bytesString = " " + contentCount + " bytes";
       }
       if (logger.isLoggable(logStatus)) {
-        TreeLogger branch = logger.branch(logStatus, String.valueOf(status)
-            + " - " + request.getMethod() + ' ' + request.getRequestURI() + " ("
-            + userString + request.getRemoteHost() + ')' + bytesString);
+        TreeLogger branch = logger.branch(logStatus, String.valueOf(status) + " - " + request.getMethod() + ' '
+            + requestURI + " (" + userString + remoteAddr + ')' + bytesString);
         if (branch.isLoggable(logHeaders)) {
-          logHeaders(branch.branch(logHeaders, "Request headers"), logHeaders,
-              request.getHttpFields());
-          logHeaders(branch.branch(logHeaders, "Response headers"), logHeaders,
-              response.getHttpFields());
+          logHeaders(branch.branch(logHeaders, "Request headers"), logHeaders, request.getHeaders());
+          logHeaders(branch.branch(logHeaders, "Response headers"), logHeaders, response.getHeaders());
         }
       }
     }
@@ -184,7 +188,9 @@ public class JettyLauncher extends ServletContainerLauncher {
 
   /**
    * An adapter for the Jetty logging system to GWT's TreeLogger.
-   * @deprecated use {@link com.google.gwt.dev.shell.jetty.JettyTreeLogger} instead.
+   * 
+   * @deprecated use {@link com.google.gwt.dev.shell.jetty.JettyTreeLogger}
+   *             instead.
    */
   @Deprecated
   public static class JettyTreeLogger extends com.google.gwt.dev.shell.jetty.JettyTreeLogger {
@@ -192,6 +198,7 @@ public class JettyLauncher extends ServletContainerLauncher {
       super(logger);
     }
   }
+
   /**
    * The resulting {@link ServletContainer} this is launched.
    */
@@ -202,13 +209,13 @@ public class JettyLauncher extends ServletContainerLauncher {
     private final Server server;
     private final WebAppContext wac;
 
-    public JettyServletContainer(TreeLogger logger, Server server,
-        WebAppContext wac, int actualPort, File appRootDir) {
+    public JettyServletContainer(TreeLogger logger, Server server, WebAppContext wac, int actualPort, File appRootDir) {
       this.logger = logger;
       this.server = server;
       this.wac = wac;
       this.actualPort = actualPort;
       this.appRootDir = appRootDir;
+
     }
 
     @Override
@@ -218,8 +225,7 @@ public class JettyLauncher extends ServletContainerLauncher {
 
     @Override
     public void refresh() throws UnableToCompleteException {
-      String msg = "Reloading web app to reflect changes in "
-          + appRootDir.getAbsolutePath();
+      String msg = "Reloading web app to reflect changes in " + appRootDir.getAbsolutePath();
       TreeLogger branch = logger.branch(TreeLogger.INFO, msg);
       // Temporarily log Jetty on the branch.
       Log.setLog(new JettyTreeLogger(branch));
@@ -228,8 +234,7 @@ public class JettyLauncher extends ServletContainerLauncher {
         server.start();
         branch.log(TreeLogger.INFO, "Reload completed successfully");
       } catch (Exception e) {
-        branch.log(TreeLogger.ERROR, "Unable to restart embedded Jetty server",
-            e);
+        branch.log(TreeLogger.ERROR, "Unable to restart embedded Jetty server", e);
         throw new UnableToCompleteException();
       } finally {
         // Reset the top-level logger.
@@ -239,8 +244,7 @@ public class JettyLauncher extends ServletContainerLauncher {
 
     @Override
     public void stop() throws UnableToCompleteException {
-      TreeLogger branch = logger.branch(TreeLogger.INFO,
-          "Stopping Jetty server");
+      TreeLogger branch = logger.branch(TreeLogger.INFO, "Stopping Jetty server");
       // Temporarily log Jetty on the branch.
       Log.setLog(new JettyTreeLogger(branch));
       try {
@@ -258,10 +262,10 @@ public class JettyLauncher extends ServletContainerLauncher {
   }
 
   /**
-   * A {@link WebAppContext} tailored to GWT hosted mode. Features hot-reload
-   * with a new {@link WebAppClassLoader} to pick up disk changes. The default
-   * Jetty {@code WebAppContext} will create new instances of servlets, but it
-   * will not create a brand new {@link ClassLoader}. By creating a new {@code
+   * A {@link WebAppContext} tailored to GWT hosted mode. Features hot-reload with
+   * a new {@link WebAppClassLoader} to pick up disk changes. The default Jetty
+   * {@code WebAppContext} will create new instances of servlets, but it will not
+   * create a brand new {@link ClassLoader}. By creating a new {@code
    * ClassLoader} each time, we re-read updated classes from disk.
    *
    * Also provides special class filtering to isolate the web app from the GWT
@@ -271,47 +275,59 @@ public class JettyLauncher extends ServletContainerLauncher {
 
     /**
      * Specialized {@link WebAppClassLoader} that allows outside resources to be
-     * brought in dynamically from the system path. A warning is issued when
-     * this occurs.
+     * brought in dynamically from the system path. A warning is issued when this
+     * occurs.
      */
     private class WebAppClassLoaderExtension extends WebAppClassLoader {
 
       private static final String META_INF_SERVICES = "META-INF/services/";
 
-      private final ClasspathPattern systemClassesFromWebappFirst = new ClasspathPattern(new String[] {
-          "-javax.servlet.",
-          "-javax.el.",
-          "-javax.websocket.",
-          "javax.",
-      });
-      private final ClasspathPattern allowedFromSystemClassLoader = new ClasspathPattern(new String[] {
-          "org.eclipse.jetty.",
-          "javax.websocket.",
-          // Jasper
-          "org.apache.jasper.",
-          "org.apache.juli.logging.",
-          "org.apache.tomcat.",
-          "org.apache.el.",
-          // Xerces
-          "org.apache.xerces.",
-          "javax.xml.", // Used by Jetty for jetty-web.xml parsing
-      });
+      private final ClassMatcher systemClassesFromWebappFirst = new ClassMatcher(
+          new String[] {
+              "-jakarta.servlet.",
+              "-jakarta.el.",
+              "-jakarta.websocket.",
+              "-javax.sql.",
+              "-javax.",
+              "-java.",
+              "-org.bouncycastle."});
+      private final ClassMatcher allowedFromSystemClassLoader = new ClassMatcher(
+          new String[] {
+              "org.eclipse.jetty.",
+              "jakarta.mail.",
+              "com.sun.mail.",
+              "jakarta.websocket.",
+              // Jasper
+              "org.apache.jasper.",
+              "org.apache.juli.logging.",
+              "org.apache.tomcat.",
+              "org.apache.el.",
+              // Xerces
+              "org.apache.xerces.",
+              "javax.xml.", // Used by Jetty for jetty-web.xml parsing
+              "org.bouncycastle.", 
+          });
 
       public WebAppClassLoaderExtension() throws IOException {
         super(bootStrapOnlyClassLoader, WebAppContextWithReload.this);
+        // WebAppContextWithReload.this.getServerClassMatcher().add("-org.eclipse.jetty.servlet.listener.IntrospectorCleaner");
+        WebAppContextWithReload.this.getServerClassMatcher().add("-org.eclipse.jetty.servlet.");
+        WebAppContextWithReload.this.getServerClassMatcher().add("-org.eclipse.jetty.ee10.");
+        WebAppContextWithReload.this.getServerClassMatcher().add("-javax.sql.");
+        WebAppContextWithReload.this.getServerClassMatcher().add("-org.eclipse.jetty.plus.jndi.");
+        WebAppContextWithReload.this.getServerClassMatcher().add("-org.bouncycastle.");
       }
 
       @Override
       public Enumeration<URL> getResources(String name) throws IOException {
-        // Logic copied from Jetty's WebAppClassLoader, modified to use the system classloader
+        // Logic copied from Jetty's WebAppClassLoader, modified to use the system
+        // classloader
         // instead of the parent classloader for server classes
-        List<URL> fromParent = WebAppContextWithReload.this.isServerClass(name)
+        List<URL> fromParent = WebAppContextWithReload.this.getServerClassMatcher().match(name)
             ? Collections.<URL>emptyList()
             : Lists.newArrayList(Iterators.forEnumeration(systemClassLoader.getResources(name)));
-        Iterator<URL> fromWebapp = WebAppContextWithReload.this.isSystemClass(name)
-                && !fromParent.isEmpty()
-            ? Collections.<URL>emptyIterator()
-            : Iterators.forEnumeration(findResources(name));
+        Iterator<URL> fromWebapp = WebAppContextWithReload.this.getSystemClassMatcher().match(name)
+            && !fromParent.isEmpty() ? Collections.<URL>emptyIterator() : Iterators.forEnumeration(findResources(name));
         return Iterators.asEnumeration(Iterators.concat(fromWebapp, fromParent.iterator()));
       }
 
@@ -326,10 +342,10 @@ public class JettyLauncher extends ServletContainerLauncher {
 
         // For a system path, load from the outside world.
         // Note: bootstrap has already been searched, so javax. classes should be
-        // tried from the webapp first (except for javax.servlet and javax.el).
+        // tried from the webapp first (except for jakarta.servlet and javax.el).
         URL found;
-        if (WebAppContextWithReload.this.isSystemClass(checkName)
-                && !systemClassesFromWebappFirst.match(checkName)) {
+        if (WebAppContextWithReload.this.getSystemClassMatcher().match(checkName)
+            && !systemClassesFromWebappFirst.match(checkName)) {
           found = systemClassLoader.getResource(name);
           if (found != null) {
             return found;
@@ -344,20 +360,19 @@ public class JettyLauncher extends ServletContainerLauncher {
 
         // See if the outside world has it.
         found = systemClassLoader.getResource(name);
-        if (found == null || WebAppContextWithReload.this.isServerClass(checkName)) {
+        if (found == null || WebAppContextWithReload.this.getServerClassMatcher().match(checkName)) {
           return null;
         }
 
         // Special-case Jetty/Jasper/etc. resources
         if (allowedFromSystemClassLoader.match(checkName) ||
-            // Jetty-plus reads jndi.properties
+        // Jetty-plus reads jndi.properties
             "jndi.properties".equals(name)) {
           return found;
         }
 
         // Warn, add containing URL to our own ClassLoader, and retry the call.
-        String warnMessage = "Server resource '"
-            + name
+        String warnMessage = "Server resource '" + name
             + "' could not be found in the web app, but was found on the system classpath";
         if (!addContainingClassPathEntry(warnMessage, found, name)) {
           return null;
@@ -369,9 +384,9 @@ public class JettyLauncher extends ServletContainerLauncher {
       protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
         // For system path, always prefer the outside world.
         // Note: bootstrap has already been searched, so javax. classes should be
-        // tried from the webapp first (except for javax.servlet).
-        if (WebAppContextWithReload.this.isSystemClass(name)
-                && !systemClassesFromWebappFirst.match(name)) {
+        // tried from the webapp first (except for jakarta.servlet).
+        if (WebAppContextWithReload.this.getSystemClassMatcher().match(name)
+            && !systemClassesFromWebappFirst.match(name)) {
           try {
             Class<?> loaded = systemClassLoader.loadClass(name);
             if (resolve) {
@@ -386,7 +401,7 @@ public class JettyLauncher extends ServletContainerLauncher {
           return super.loadClass(name, resolve);
         } catch (ClassNotFoundException e) {
           // Don't allow server classes to be loaded from the outside.
-          if (WebAppContextWithReload.this.isServerClass(name)) {
+          if (WebAppContextWithReload.this.getServerClassMatcher().match(name)) {
             throw e;
           }
         }
@@ -398,7 +413,8 @@ public class JettyLauncher extends ServletContainerLauncher {
           throw new ClassNotFoundException(name);
         }
 
-        // Special-case JDBCUnloader; it should always be loaded in the webapp classloader
+        // Special-case JDBCUnloader; it should always be loaded in the webapp
+        // classloader
         if (JDBCUnloader.class.getName().equals(name)) {
           byte[] jdbcUnloader = Util.readURLAsBytes(found);
           return defineClass(name, jdbcUnloader, 0, jdbcUnloader.length);
@@ -415,54 +431,48 @@ public class JettyLauncher extends ServletContainerLauncher {
         }
 
         // Warn, add containing URL to our own ClassLoader, and retry the call.
-        String warnMessage = "Server class '"
-                + name
-                + "' could not be found in the web app, but was found on the system classpath";
+        String warnMessage = "Server class '" + name
+            + "' could not be found in the web app, but was found on the system classpath";
         if (!addContainingClassPathEntry(warnMessage, found, resourceName)) {
           throw new ClassNotFoundException(name);
         }
         return super.loadClass(name, resolve);
       }
 
-      private boolean addContainingClassPathEntry(String warnMessage,
-          URL resource, String resourceName) {
-        TreeLogger.Type logLevel = (System.getProperty(PROPERTY_NOWARN_WEBAPP_CLASSPATH) == null)
-            ? TreeLogger.WARN : TreeLogger.DEBUG;
+      private boolean addContainingClassPathEntry(String warnMessage, URL resource, String resourceName) {
+        TreeLogger.Type logLevel = (System.getProperty(PROPERTY_NOWARN_WEBAPP_CLASSPATH) == null) ? TreeLogger.WARN
+            : TreeLogger.DEBUG;
         TreeLogger branch = logger.branch(logLevel, warnMessage);
         String classPathURL;
         String foundStr = resource.toExternalForm();
         if (resource.getProtocol().equals("file")) {
           assert foundStr.endsWith(resourceName);
-          classPathURL = foundStr.substring(0, foundStr.length()
-              - resourceName.length());
+          classPathURL = foundStr.substring(0, foundStr.length() - resourceName.length());
         } else if (resource.getProtocol().equals("jar")) {
           assert foundStr.startsWith("jar:");
           assert foundStr.endsWith("!/" + resourceName);
-          classPathURL = foundStr.substring(4, foundStr.length()
-              - (2 + resourceName.length()));
+          classPathURL = foundStr.substring(4, foundStr.length() - (2 + resourceName.length()));
         } else {
-          branch.log(TreeLogger.ERROR,
-              "Found resouce but unrecognized URL format: '" + foundStr + '\'');
+          branch.log(TreeLogger.ERROR, "Found resouce but unrecognized URL format: '" + foundStr + '\'');
           return false;
         }
-        branch = branch.branch(logLevel, "Adding classpath entry '"
-            + classPathURL + "' to the web app classpath for this session",
-            null, new InstalledHelpInfo("webAppClassPath.html"));
+        branch = branch.branch(logLevel,
+            "Adding classpath entry '" + classPathURL + "' to the web app classpath for this session", null,
+            new InstalledHelpInfo("webAppClassPath.html"));
         try {
           addClassPath(classPathURL);
           return true;
         } catch (IOException e) {
-          branch.log(TreeLogger.ERROR, "Failed add container URL: '"
-              + classPathURL + '\'', e);
+          branch.log(TreeLogger.ERROR, "Failed add container URL: '" + classPathURL + '\'', e);
           return false;
         }
       }
     }
 
     /**
-     * Parent ClassLoader for the Jetty web app, which can only load JVM
-     * classes. We would just use <code>null</code> for the parent ClassLoader
-     * except this makes Jetty unhappy.
+     * Parent ClassLoader for the Jetty web app, which can only load JVM classes. We
+     * would just use <code>null</code> for the parent ClassLoader except this makes
+     * Jetty unhappy.
      */
     private final ClassLoader bootStrapOnlyClassLoader = new ClassLoader(null) {
     };
@@ -470,21 +480,18 @@ public class JettyLauncher extends ServletContainerLauncher {
     private final TreeLogger logger;
 
     /**
-     * In the usual case of launching {@link com.google.gwt.dev.DevMode}, this
-     * will always by the system app ClassLoader.
+     * In the usual case of launching {@link com.google.gwt.dev.DevMode}, this will
+     * always by the system app ClassLoader.
      */
     private final ClassLoader systemClassLoader = Thread.currentThread().getContextClassLoader();
 
-    private WebAppContextWithReload(TreeLogger logger, String webApp,
-        String contextPath) {
-      super(null, contextPath, null, null, null, new ErrorPageErrorHandler(),
-              ServletContextHandler.SESSIONS);
+    private WebAppContextWithReload(TreeLogger logger, String webApp, String contextPath) {
+      super(contextPath, null, null, null, new ErrorPageErrorHandler(), ServletContextHandler.SESSIONS);
       this.setWar(webApp);
       this.logger = logger;
 
       // Prevent file locking on Windows; pick up file changes.
-      getInitParams().put(
-          "org.eclipse.jetty.servlet.Default.useFileMappedBuffer", "false");
+      getInitParams().put("org.eclipse.jetty.servlet.Default.useFileMappedBuffer", "false");
 
       // Since the parent class loader is bootstrap-only, prefer it first.
       setParentLoaderPriority(true);
@@ -495,11 +502,24 @@ public class JettyLauncher extends ServletContainerLauncher {
       setClassLoader(new WebAppClassLoaderExtension());
       super.doStart();
 
-      // After start, warn if a servlet/filter was configured other than those provided by Jetty
-      boolean hasNonJettyFiltersOrServlets = Stream.concat(
-              getServletContext().getServletRegistrations().values().stream(),
-              getServletContext().getFilterRegistrations().values().stream()
-      ).anyMatch(r -> !r.getClassName().startsWith("org.eclipse.jetty"));
+      // Additional logging to confirm WebSocket support
+      logger.log(TreeLogger.INFO, "???");
+      logger.log(TreeLogger.INFO, "WebAppContext started. Checking WebSocket support...");
+
+      boolean websocketSupported = Boolean.TRUE
+          .equals(getServletContext().getAttribute(JakartaWebSocketServletContainerInitializer.ENABLE_KEY));
+      if (websocketSupported) {
+        logger.log(TreeLogger.INFO, "WebSocket support is enabled.");
+      } else {
+        logger.log(TreeLogger.ERROR, "WebSocket support is NOT enabled.");
+      }
+
+      // After start, warn if a servlet/filter was configured other than those
+      // provided by Jetty
+      boolean hasNonJettyFiltersOrServlets = Stream
+          .concat(getServletContext().getServletRegistrations().values().stream(),
+              getServletContext().getFilterRegistrations().values().stream())
+          .anyMatch(r -> !r.getClassName().startsWith("org.eclipse.jetty"));
       if (hasNonJettyFiltersOrServlets) {
         maybeLogDeprecationWarning(logger);
       }
@@ -509,8 +529,7 @@ public class JettyLauncher extends ServletContainerLauncher {
     protected void doStop() throws Exception {
       super.doStop();
 
-      Class<?> jdbcUnloader =
-          getClassLoader().loadClass("com.google.gwt.dev.shell.jetty.JDBCUnloader");
+      Class<?> jdbcUnloader = getClassLoader().loadClass("com.google.gwt.dev.shell.jetty.JDBCUnloader");
       java.lang.reflect.Method unload = jdbcUnloader.getMethod("unload");
       unload.invoke(null);
 
@@ -531,8 +550,7 @@ public class JettyLauncher extends ServletContainerLauncher {
    * @param bindAddress
    * @param port
    */
-  private static void setupConnector(ServerConnector connector,
-      String bindAddress, int port) {
+  private static void setupConnector(ServerConnector connector, String bindAddress, int port) {
     JettyLauncherUtils.setupConnector(connector, bindAddress, port);
   }
 
@@ -544,7 +562,6 @@ public class JettyLauncher extends ServletContainerLauncher {
   private SslConfiguration sslConfig = new SslConfiguration(ClientAuthType.NONE, null, null, false);
 
   private final Object privateInstanceLock = new Object();
-
 
   @Override
   public String getName() {
@@ -571,8 +588,8 @@ public class JettyLauncher extends ServletContainerLauncher {
 
   /*
    * TODO: This is a hack to pass the base log level to the SCL. We'll have to
-   * figure out a better way to do this for SCLs in general. Please do not
-   * depend on this method, as it is subject to change.
+   * figure out a better way to do this for SCLs in general. Please do not depend
+   * on this method, as it is subject to change.
    */
   public void setBaseRequestLogLevel(TreeLogger.Type baseLogLevel) {
     synchronized (privateInstanceLock) {
@@ -586,10 +603,8 @@ public class JettyLauncher extends ServletContainerLauncher {
   }
 
   @Override
-  public ServletContainer start(TreeLogger logger, int port, File appRootDir)
-      throws Exception {
-    TreeLogger branch = logger.branch(TreeLogger.TRACE,
-        "Starting Jetty on port " + port, null);
+  public ServletContainer start(TreeLogger logger, int port, File appRootDir) throws Exception {
+    TreeLogger branch = logger.branch(TreeLogger.TRACE, "Starting Jetty on port " + port, null);
 
     checkStartParams(branch, port, appRootDir);
 
@@ -609,34 +624,19 @@ public class JettyLauncher extends ServletContainerLauncher {
     server.addConnector(connector);
     addPreventers(server);
 
-    Configuration.ClassList cl = Configuration.ClassList.setServerDefault(server);
-    try {
-      // from jetty-plus.xml
-      Thread.currentThread().getContextClassLoader().loadClass("org.eclipse.jetty.plus.webapp.PlusConfiguration");
-      cl.addAfter("org.eclipse.jetty.webapp.FragmentConfiguration",
-          "org.eclipse.jetty.plus.webapp.EnvConfiguration",
-          "org.eclipse.jetty.plus.webapp.PlusConfiguration");
-    } catch (ClassNotFoundException cnfe) {
-      logger.log(TreeLogger.Type.DEBUG, "jetty-plus isn't on the classpath, JNDI won't work. This might also affect annotations scanning and JSP.");
-    }
-    try {
-      // from jetty-annotations.xml
-      Thread.currentThread().getContextClassLoader()
-          .loadClass("org.eclipse.jetty.annotations.AnnotationConfiguration");
-      cl.addBefore("org.eclipse.jetty.webapp.JettyWebXmlConfiguration",
-          "org.eclipse.jetty.annotations.AnnotationConfiguration");
-    } catch (ClassNotFoundException cnfe) {
-      logger.log(TreeLogger.Type.DEBUG, "jetty-annotations isn't on the classpath, annotation scanning won't work. This might also affect annotations scanning.");
-    }
-
     // Create a new web app in the war directory.
     WebAppContext wac = createWebAppContext(logger, appRootDir);
     wac.setSecurityHandler(new ConstraintSecurityHandler());
+    /* https://javadoc.jetty.org/jetty-12/constant-values.html */
+    wac.setAttribute(JakartaWebSocketServletContainerInitializer.ENABLE_KEY, Boolean.TRUE);
+    wac.setAttribute(Deployable.CONTAINER_SCAN_JARS, ".*/jakarta.servlet-api-[^/]*\\.jar$|.*jakarta.servlet.jsp.jstl-.*\\.jar$");
+    wac.addConfiguration(new AnnotationConfiguration());
 
-    RequestLogHandler logHandler = new RequestLogHandler();
-    logHandler.setRequestLog(new JettyRequestLogger(logger, getBaseLogLevel()));
-    logHandler.setHandler(wac);
-    server.setHandler(logHandler);
+    server.setHandler(wac);
+
+    JettyRequestLogger requestLogger = new JettyRequestLogger(logger, TreeLogger.Type.INFO);
+    server.setRequestLog(requestLogger);
+        
     server.start();
     server.setStopAtShutdown(true);
 
@@ -647,31 +647,19 @@ public class JettyLauncher extends ServletContainerLauncher {
     // to an unknown error. Adding some logging to pinpoint the problem.
     int connectorPort = connector.getLocalPort();
     if (connector.getLocalPort() < 0) {
-      branch.log(TreeLogger.ERROR, String.format(
-          "Failed to connect to open channel with port %d (return value %d)",
-          port, connectorPort));
+      branch.log(TreeLogger.ERROR,
+          String.format("Failed to connect to open channel with port %d (return value %d)", port, connectorPort));
     }
-    return createServletContainer(logger, appRootDir, server, wac,
-        connectorPort);
+    return createServletContainer(logger, appRootDir, server, wac, connectorPort);
   }
 
-  protected JettyServletContainer createServletContainer(TreeLogger logger,
-      File appRootDir, Server server, WebAppContext wac, int localPort) {
+  protected JettyServletContainer createServletContainer(TreeLogger logger, File appRootDir, Server server,
+      WebAppContext wac, int localPort) {
     return new JettyServletContainer(logger, server, wac, localPort, appRootDir);
   }
 
   protected WebAppContext createWebAppContext(TreeLogger logger, File appRootDir) {
     WebAppContext context = new WebAppContextWithReload(logger, appRootDir.getAbsolutePath(), "/");
-    context.setConfigurationClasses(new String[] {
-        "org.eclipse.jetty.webapp.WebInfConfiguration",
-        "org.eclipse.jetty.webapp.WebXmlConfiguration",
-        "org.eclipse.jetty.webapp.MetaInfConfiguration",
-        "org.eclipse.jetty.webapp.FragmentConfiguration",
-        "org.eclipse.jetty.plus.webapp.EnvConfiguration",
-        "org.eclipse.jetty.plus.webapp.PlusConfiguration",
-        "org.eclipse.jetty.annotations.AnnotationConfiguration",
-        "org.eclipse.jetty.webapp.JettyWebXmlConfiguration"
-    });
     return context;
   }
 
@@ -684,30 +672,6 @@ public class JettyLauncher extends ServletContainerLauncher {
     // pin the common class loader in memory but that shouldn't be an
     // issue.
     server.addBean(new AppContextLeakPreventer());
-
-    /*
-     * Several components end up calling: sun.misc.GC.requestLatency(long)
-     *
-     * Those libraries / components known to trigger memory leaks due to 
-     * eventual calls to requestLatency(long) are:
-     * - javax.management.remote.rmi.RMIConnectorServer.start()
-     */
-    server.addBean(new GCThreadLeakPreventer());
-
-    /*
-     * Creating a MessageDigest during web application startup initializes the 
-     * Java Cryptography Architecture. Under certain conditions this starts a 
-     * Token poller thread with TCCL equal to the web application class loader.
-     *
-     * Instead we initialize JCA right now.
-     */
-    server.addBean(new SecurityProviderLeakPreventer());
-
-    /*
-     * Haven't got to the root of what is going on with this leak but if a web app is the first to
-     * make the calls below the web application class loader will be pinned in memory.
-     */
-    server.addBean(new DOMLeakPreventer());
   }
 
   private void checkStartParams(TreeLogger logger, int port, File appRootDir) {
@@ -716,8 +680,7 @@ public class JettyLauncher extends ServletContainerLauncher {
     }
 
     if (port < 0 || port > 65535) {
-      throw new IllegalArgumentException(
-          "port must be either 0 (for auto) or less than 65536");
+      throw new IllegalArgumentException("port must be either 0 (for auto) or less than 65536");
     }
 
     if (appRootDir == null) {
@@ -736,8 +699,8 @@ public class JettyLauncher extends ServletContainerLauncher {
   }
 
   /**
-   * This is a modified version of JreMemoryLeakPreventionListener.java found
-   * in the Apache Tomcat project at
+   * This is a modified version of JreMemoryLeakPreventionListener.java found in
+   * the Apache Tomcat project at
    *
    * http://svn.apache.org/repos/asf/tomcat/trunk/java/org/apache/catalina/core/
    * JreMemoryLeakPreventionListener.java
@@ -774,10 +737,9 @@ public class JettyLauncher extends ServletContainerLauncher {
     }
 
     /*
-     * Several components end up opening JarURLConnections without first
-     * disabling caching. This effectively locks the file. Whilst more
-     * noticeable and harder to ignore on Windows, it affects all operating
-     * systems.
+     * Several components end up opening JarURLConnections without first disabling
+     * caching. This effectively locks the file. Whilst more noticeable and harder
+     * to ignore on Windows, it affects all operating systems.
      *
      * Those libraries/components known to trigger this issue include: - log4j
      * versions 1.2.15 and earlier - javax.xml.bind.JAXBContext.newInstance()

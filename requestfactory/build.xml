@@ -35,15 +35,15 @@
       <java failonerror="true" fork="true" classname="@{main}">
         <classpath>
           <fileset dir="${gwt.build.lib}" includes="gwt-user.jar,gwt-dev.jar" />
-          <pathelement location="${gwt.tools.lib}/jakarta-servlet/jakarta.servlet-api-5.0.0/jakarta.servlet-api-5.0.0.jar" />
+          <pathelement location="${gwt.tools.lib}/jakarta-servlet/jakarta.servlet-api-6.0.0/jakarta.servlet-api-6.0.0.jar" />
           <pathelement location="${gwt.tools.lib}/junit/junit-4.8.2.jar" />
           <pathelement path="${gwt.build.out}/user/bin" />
           <pathelement path="${gwt.build.out}/user/bin-jakarta" />
           <pathelement path="${gwt.build.out}/dev/bin-test" />
           <pathelement path="${gwt.build.out}/user/bin-test" />
           <pathelement path="${gwt.build.out}/user/bin-test" />
-          <pathelement location="${gwt.tools.lib}/errorprone/error_prone_core-2.23.0-with-dependencies.jar"/>
-          <pathelement location="${gwt.tools.lib}/errorprone/dataflow-errorprone-3.34.0-eisop1.jar"/>
+          <pathelement location="${gwt.tools.lib}/errorprone/error_prone_core-2.36.0-with-dependencies.jar"/>
+          <pathelement location="${gwt.tools.lib}/errorprone/dataflow-errorprone-3.42.0-eisop1.jar"/>
         </classpath>
         <jvmarg value="-ea"/>
         <arg value="@{target}"/>
