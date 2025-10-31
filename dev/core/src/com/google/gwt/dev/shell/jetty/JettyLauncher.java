@@ -30,13 +30,13 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
-import org.eclipse.jetty.ee10.annotations.AnnotationConfiguration;
-import org.eclipse.jetty.ee10.servlet.ErrorPageErrorHandler;
-import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
-import org.eclipse.jetty.ee10.servlet.security.ConstraintSecurityHandler;
-import org.eclipse.jetty.ee10.webapp.WebAppClassLoader;
-import org.eclipse.jetty.ee10.webapp.WebAppContext;
-import org.eclipse.jetty.ee10.websocket.jakarta.server.config.JakartaWebSocketServletContainerInitializer;
+import org.eclipse.jetty.ee11.annotations.AnnotationConfiguration;
+import org.eclipse.jetty.ee11.servlet.ErrorPageErrorHandler;
+import org.eclipse.jetty.ee11.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee11.servlet.security.ConstraintSecurityHandler;
+import org.eclipse.jetty.ee.webapp.WebAppClassLoader;
+import org.eclipse.jetty.ee11.webapp.WebAppContext;
+import org.eclipse.jetty.ee11.websocket.jakarta.server.config.JakartaWebSocketServletContainerInitializer;
 import org.eclipse.jetty.http.HttpField;
 import org.eclipse.jetty.http.HttpFields;
 import org.eclipse.jetty.http.HttpURI;
@@ -311,11 +311,16 @@ public class JettyLauncher extends ServletContainerLauncher {
       public WebAppClassLoaderExtension() throws IOException {
         super(bootStrapOnlyClassLoader, WebAppContextWithReload.this);
         // WebAppContextWithReload.this.getServerClassMatcher().add("-org.eclipse.jetty.servlet.listener.IntrospectorCleaner");
-        WebAppContextWithReload.this.getServerClassMatcher().add("-org.eclipse.jetty.servlet.");
-        WebAppContextWithReload.this.getServerClassMatcher().add("-org.eclipse.jetty.ee10.");
-        WebAppContextWithReload.this.getServerClassMatcher().add("-javax.sql.");
-        WebAppContextWithReload.this.getServerClassMatcher().add("-org.eclipse.jetty.plus.jndi.");
-        WebAppContextWithReload.this.getServerClassMatcher().add("-org.bouncycastle.");
+        WebAppContextWithReload.this.getHiddenClassMatcher().add("-org.eclipse.jetty.servlet.");
+        WebAppContextWithReload.this.getHiddenClassMatcher().add("-org.eclipse.jetty.ee11.");
+        WebAppContextWithReload.this.getHiddenClassMatcher().add("-javax.sql.");
+        WebAppContextWithReload.this.getHiddenClassMatcher().add("-org.eclipse.jetty.plus.jndi.");
+        WebAppContextWithReload.this.getHiddenClassMatcher().add("-org.bouncycastle.");
+
+        // IMPORTANT: Jetty Plus JNDI must be parent-first (protected), not hidden
+        //WebAppContextWithReload.this.getProtectedClassMatcher().add("org.eclipse.jetty.plus.");
+        // Mail JNDI factory you use also needs to be parent-first
+        WebAppContextWithReload.this.getProtectedClassMatcher().add("org.eclipse.jetty.ee11.jndi.");
       }
 
       @Override
@@ -323,10 +328,10 @@ public class JettyLauncher extends ServletContainerLauncher {
         // Logic copied from Jetty's WebAppClassLoader, modified to use the system
         // classloader
         // instead of the parent classloader for server classes
-        List<URL> fromParent = WebAppContextWithReload.this.getServerClassMatcher().match(name)
+        List<URL> fromParent = WebAppContextWithReload.this.getHiddenClassMatcher().match(name)
             ? Collections.<URL>emptyList()
             : Lists.newArrayList(Iterators.forEnumeration(systemClassLoader.getResources(name)));
-        Iterator<URL> fromWebapp = WebAppContextWithReload.this.getSystemClassMatcher().match(name)
+        Iterator<URL> fromWebapp = WebAppContextWithReload.this.getProtectedClassMatcher().match(name)
             && !fromParent.isEmpty() ? Collections.<URL>emptyIterator() : Iterators.forEnumeration(findResources(name));
         return Iterators.asEnumeration(Iterators.concat(fromWebapp, fromParent.iterator()));
       }
@@ -344,7 +349,7 @@ public class JettyLauncher extends ServletContainerLauncher {
         // Note: bootstrap has already been searched, so javax. classes should be
         // tried from the webapp first (except for jakarta.servlet and javax.el).
         URL found;
-        if (WebAppContextWithReload.this.getSystemClassMatcher().match(checkName)
+        if (WebAppContextWithReload.this.getProtectedClassMatcher().match(checkName)
             && !systemClassesFromWebappFirst.match(checkName)) {
           found = systemClassLoader.getResource(name);
           if (found != null) {
@@ -360,7 +365,7 @@ public class JettyLauncher extends ServletContainerLauncher {
 
         // See if the outside world has it.
         found = systemClassLoader.getResource(name);
-        if (found == null || WebAppContextWithReload.this.getServerClassMatcher().match(checkName)) {
+        if (found == null || WebAppContextWithReload.this.getHiddenClassMatcher().match(checkName)) {
           return null;
         }
 
@@ -385,7 +390,7 @@ public class JettyLauncher extends ServletContainerLauncher {
         // For system path, always prefer the outside world.
         // Note: bootstrap has already been searched, so javax. classes should be
         // tried from the webapp first (except for jakarta.servlet).
-        if (WebAppContextWithReload.this.getSystemClassMatcher().match(name)
+        if (WebAppContextWithReload.this.getProtectedClassMatcher().match(name)
             && !systemClassesFromWebappFirst.match(name)) {
           try {
             Class<?> loaded = systemClassLoader.loadClass(name);
@@ -401,7 +406,7 @@ public class JettyLauncher extends ServletContainerLauncher {
           return super.loadClass(name, resolve);
         } catch (ClassNotFoundException e) {
           // Don't allow server classes to be loaded from the outside.
-          if (WebAppContextWithReload.this.getServerClassMatcher().match(name)) {
+          if (WebAppContextWithReload.this.getHiddenClassMatcher().match(name)) {
             throw e;
           }
         }

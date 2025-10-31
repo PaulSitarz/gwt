@@ -6,3 +6,4 @@
 /build/
 # Generated poms
 /maven/poms/**/pom.xml
+/.idea/
