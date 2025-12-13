@@ -290,7 +290,11 @@ public class JettyLauncher extends ServletContainerLauncher {
               "-javax.sql.",
               "-javax.",
               "-java.",
-              "-org.bouncycastle."});
+              "-org.bouncycastle.",
+              "-org.eclipse.jetty.",
+              "-org.apache.jasper.",
+              "-jakarta.el"
+          });
       private final ClassMatcher allowedFromSystemClassLoader = new ClassMatcher(
           new String[] {
               "org.eclipse.jetty.",
@@ -301,7 +305,9 @@ public class JettyLauncher extends ServletContainerLauncher {
               "org.apache.jasper.",
               "org.apache.juli.logging.",
               "org.apache.tomcat.",
+              "org.apache.jasper.",
               "org.apache.el.",
+              "jakarta.el.",
               // Xerces
               "org.apache.xerces.",
               "javax.xml.", // Used by Jetty for jetty-web.xml parsing
@@ -314,13 +320,17 @@ public class JettyLauncher extends ServletContainerLauncher {
         WebAppContextWithReload.this.getHiddenClassMatcher().add("-org.eclipse.jetty.servlet.");
         WebAppContextWithReload.this.getHiddenClassMatcher().add("-org.eclipse.jetty.ee11.");
         WebAppContextWithReload.this.getHiddenClassMatcher().add("-javax.sql.");
-        WebAppContextWithReload.this.getHiddenClassMatcher().add("-org.eclipse.jetty.plus.jndi.");
+        //WebAppContextWithReload.this.getHiddenClassMatcher().add("-org.eclipse.jetty.plus.jndi.");
+        //WebAppContextWithReload.this.getHiddenClassMatcher().add("-org.apache.jasper.");
+        WebAppContextWithReload.this.getHiddenClassMatcher().add("-jakarta.el.");
         WebAppContextWithReload.this.getHiddenClassMatcher().add("-org.bouncycastle.");
 
         // IMPORTANT: Jetty Plus JNDI must be parent-first (protected), not hidden
         //WebAppContextWithReload.this.getProtectedClassMatcher().add("org.eclipse.jetty.plus.");
         // Mail JNDI factory you use also needs to be parent-first
+        WebAppContextWithReload.this.getProtectedClassMatcher().add("org.eclipse.jetty.plus.");
         WebAppContextWithReload.this.getProtectedClassMatcher().add("org.eclipse.jetty.ee11.jndi.");
+        WebAppContextWithReload.this.getProtectedClassMatcher().add("org.apache.jasper.");
       }
 
       @Override
@@ -504,12 +514,23 @@ public class JettyLauncher extends ServletContainerLauncher {
 
     @Override
     protected void doStart() throws Exception {
-      setClassLoader(new WebAppClassLoaderExtension());
+      WebAppClassLoaderExtension wace = new WebAppClassLoaderExtension();
+      setClassLoader(wace /*new WebAppClassLoaderExtension()*/);
       super.doStart();
 
       // Additional logging to confirm WebSocket support
-      logger.log(TreeLogger.INFO, "???");
+      logger.log(TreeLogger.INFO, "Jetty 12.1.5");
       logger.log(TreeLogger.INFO, "WebAppContext started. Checking WebSocket support...");
+
+      logger.log(TreeLogger.INFO, "[DEBUG 2] WebAppClassLoaderExtension.class -> " +
+          WebAppClassLoaderExtension.class.getClassLoader() + " @ " +
+          WebAppClassLoaderExtension.class.getProtectionDomain().getCodeSource());
+      logger.log(TreeLogger.INFO, "[DEBUG 2] Instance class -> " + wace.getClass().getClassLoader() + " @ " +
+          wace.getClass().getProtectionDomain().getCodeSource());
+
+      logger.log(TreeLogger.INFO, "[DEBUG] JettyLauncher.WebAppContextWithReload.class -> " +
+          com.google.gwt.dev.shell.jetty.JettyLauncher.WebAppContextWithReload.class.getClassLoader() + " @ " +
+          com.google.gwt.dev.shell.jetty.JettyLauncher.WebAppContextWithReload.class.getProtectionDomain().getCodeSource());
 
       boolean websocketSupported = Boolean.TRUE
           .equals(getServletContext().getAttribute(JakartaWebSocketServletContainerInitializer.ENABLE_KEY));
@@ -638,6 +659,19 @@ public class JettyLauncher extends ServletContainerLauncher {
     wac.addConfiguration(new AnnotationConfiguration());
 
     server.setHandler(wac);
+
+    logger.log(TreeLogger.INFO, "[DEBUG] WebAppContext.class -> " +
+        org.eclipse.jetty.ee11.webapp.WebAppContext.class.getClassLoader() + " @ " +
+        org.eclipse.jetty.ee11.webapp.WebAppContext.class.getProtectionDomain().getCodeSource());
+    logger.log(TreeLogger.INFO, "[DEBUG] Instance class -> " + wac.getClass().getClassLoader() + " @ " +
+        wac.getClass().getProtectionDomain().getCodeSource());
+
+    logger.log(TreeLogger.INFO, "[DEBUG] JettyLauncher.WebAppContextWithReload.class -> " +
+        com.google.gwt.dev.shell.jetty.JettyLauncher.WebAppContextWithReload.class.getClassLoader() + " @ " +
+        com.google.gwt.dev.shell.jetty.JettyLauncher.WebAppContextWithReload.class.getProtectionDomain().getCodeSource());
+
+    //com.google.gwt.dev.shell.jetty.JettyLauncher.WebAppContextWithReload.class;
+
 
     JettyRequestLogger requestLogger = new JettyRequestLogger(logger, TreeLogger.Type.INFO);
     server.setRequestLog(requestLogger);
